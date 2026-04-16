@@ -5,7 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { limits, getIp } from '@/lib/rate-limit'
 import { validateSocial } from '@/lib/validation'
 
-const MAX_BODY_BYTES = 50 * 1024 // 50KB
+const MAX_BODY_BYTES = 50 * 1024
 
 export async function GET(req: NextRequest) {
   if (!limits.read(getIp(req)).ok) {
@@ -27,20 +27,27 @@ export async function PUT(req: NextRequest) {
   if (!Array.isArray(body)) return NextResponse.json({ error: 'Array expected' }, { status: 400 })
   if (body.length > 20) return NextResponse.json({ error: 'Max 20 socials' }, { status: 400 })
 
+  // Validate all items first (before deleting anything)
   const cleaned = []
   for (const item of body) {
     const { valid, errors, data } = validateSocial(item)
     if (!valid) return NextResponse.json({ error: errors.join(', ') }, { status: 400 })
     cleaned.push({
-      ...(item.id && !String(item.id).startsWith('new-') ? { id: item.id } : {}),
+      // Never reuse old IDs — always create fresh rows
       ...data,
+      sort_order: cleaned.length,
     })
   }
 
-  await supabaseAdmin.from('socials').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+  // Delete all existing
+  const { error: delErr } = await supabaseAdmin.from('socials').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+  if (delErr) return NextResponse.json({ error: 'Delete failed: ' + delErr.message }, { status: 500 })
+
+  // Insert new
   if (cleaned.length > 0) {
-    const withOrder = cleaned.map((s, i) => ({ ...s, sort_order: i }))
-    await supabaseAdmin.from('socials').insert(withOrder)
+    const { error: insErr } = await supabaseAdmin.from('socials').insert(cleaned)
+    if (insErr) return NextResponse.json({ error: 'Insert failed: ' + insErr.message }, { status: 500 })
   }
+
   return NextResponse.json({ ok: true })
 }

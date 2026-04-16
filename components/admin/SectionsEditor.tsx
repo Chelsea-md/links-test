@@ -100,7 +100,7 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
     try {
       // 1) 섹션 저장
       const secPayload = sections.map((s, i) => ({ id: s.id, title: s.title, sort_order: i }))
-      const secRes = await fetch('/api/sections', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(secPayload) })
+      const secRes = await fetch('/api/sections', { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(secPayload) })
       if (!secRes.ok) {
         const d = await secRes.json().catch(() => ({}))
         setSaveError(d.error || `Sections save failed (${secRes.status})`)
@@ -125,7 +125,7 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
         })
       )
       if (linkPayload.length) {
-        const linkRes = await fetch('/api/links', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(linkPayload) })
+        const linkRes = await fetch('/api/links', { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(linkPayload) })
         if (!linkRes.ok) {
           const d = await linkRes.json().catch(() => ({}))
           setSaveError(d.error || `Links save failed (${linkRes.status})`)

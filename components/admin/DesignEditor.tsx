@@ -68,6 +68,7 @@ export default function DesignEditor({ initialSettings, profile, socials, sectio
     try {
       const res = await fetch('/api/theme', {
         method: 'PUT',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings),
       })

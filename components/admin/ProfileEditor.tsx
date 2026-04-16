@@ -29,7 +29,7 @@ export default function ProfileEditor({ initialProfile, onSaved, onProfileChange
     const file = e.target.files?.[0]; if (!file) return
     setUploading(true)
     const fd = new FormData(); fd.append('file', file)
-    const res = await fetch('/api/upload', { method: 'POST', body: fd })
+    const res = await fetch('/api/upload', { method: 'POST', credentials: 'include', body: fd })
     const data = await res.json()
     if (data.url) { setLogoUrl(data.url); emitChange({ logo_url: data.url }) }
     setUploading(false)
@@ -39,6 +39,7 @@ export default function ProfileEditor({ initialProfile, onSaved, onProfileChange
     setSaving(true)
     await fetch('/api/profile', {
       method: 'PUT',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ handle, bio, logo_text: logoText, logo_url: logoUrl || null }),
     })

@@ -26,7 +26,7 @@ export default function IconCell({ iconText, iconUrl, iconMode, onTextChange, on
     try {
       const fd = new FormData()
       fd.append('file', file)
-      const res = await fetch('/api/upload', { method: 'POST', body: fd })
+      const res = await fetch('/api/upload', { method: 'POST', credentials: 'include', body: fd })
       if (!res.ok) { alert('Upload failed: ' + res.statusText); setUploading(false); return }
       const data = await res.json()
       if (data.url) { onImgChange(data.url); onModeChange('img') }

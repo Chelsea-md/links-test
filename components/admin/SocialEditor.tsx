@@ -43,6 +43,7 @@ export default function SocialEditor({ initialSocials, onSaved }: { initialSocia
     try {
       const res = await fetch('/api/socials', {
         method: 'PUT',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(ordered),
       })
