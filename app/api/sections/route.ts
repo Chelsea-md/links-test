@@ -66,15 +66,36 @@ export async function PUT(req: NextRequest) {
   // [패치] 섹션 최대 100개 제한
   if (body.length > 100) return NextResponse.json({ error: 'Max 100 sections' }, { status: 400 })
 
-  const cleaned = body.map((s: Record<string, unknown>, i: number) => ({
-    ...(s.id ? { id: s.id } : {}),
-    title: sanitizeText(s.title as string, 100) || 'Section',
-    sort_order: i,
-  }))
+  // 기존 섹션과 새 섹션 분리
+  const existing = body.filter((s: any) => s.id && !String(s.id).startsWith('new-'))
+  const newOnes = body.filter((s: any) => !s.id || String(s.id).startsWith('new-'))
 
-  const { error: dbErr } = await supabaseAdmin.from('sections').upsert(cleaned)
-  if (dbErr) return NextResponse.json({ error: 'DB error' }, { status: 500 })
-  return NextResponse.json({ ok: true })
+  const idMap: Record<string, string> = {} // oldFakeId -> newRealId
+
+  // 기존 섹션 업데이트
+  if (existing.length) {
+    const cleaned = existing.map((s: Record<string, unknown>, i: number) => ({
+      id: s.id,
+      title: sanitizeText(s.title as string, 100) || 'Section',
+      sort_order: typeof s.sort_order === 'number' ? s.sort_order : i,
+    }))
+    const { error: dbErr } = await supabaseAdmin.from('sections').upsert(cleaned)
+    if (dbErr) return NextResponse.json({ error: 'DB error' }, { status: 500 })
+  }
+
+  // 새 섹션 생성 (ID 매핑 반환)
+  for (const s of newOnes) {
+    const title = sanitizeText((s as any).title as string, 100) || 'Section'
+    const { data: row, error: dbErr } = await supabaseAdmin
+      .from('sections')
+      .insert({ title, sort_order: (s as any).sort_order ?? 0 })
+      .select('id')
+      .single()
+    if (dbErr) return NextResponse.json({ error: 'DB error' }, { status: 500 })
+    if ((s as any).id) idMap[(s as any).id] = row.id
+  }
+
+  return NextResponse.json({ ok: true, idMap })
 }
 
 export async function DELETE(req: NextRequest) {
