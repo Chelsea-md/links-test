@@ -55,7 +55,7 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
         id: `new-link-${Date.now()}`, section_id: s.id, title: '', subtitle: null, url: '#',
         icon_text: '', icon_url: null, icon_mode: 'text' as const,
         sort_order: s.links.length, click_count: 0,
-        is_visible: true, open_in_new_tab: true, _new: true,
+        visible: true, new_tab: true, _new: true,
       }]
     })
     notify(next)
@@ -99,12 +99,12 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
 
     const linkPayload = sections.flatMap((s, _si) =>
       s.links.map((l, li) => ({
-        ...(l._new ? {} : { id: l.id }),
+        ...((l as any)._new ? {} : { id: l.id }),
         section_id: s.id, title: l.title, subtitle: l.subtitle || null,
         url: l.url, icon_text: l.icon_text, icon_url: l.icon_url, icon_mode: l.icon_mode,
         sort_order: li, click_count: l.click_count ?? 0,
-        is_visible: l.is_visible ?? true,
-        open_in_new_tab: l.open_in_new_tab ?? true,
+        is_visible: (l as any).is_visible ?? true,
+        open_in_new_tab: (l as any).open_in_new_tab ?? true,
       }))
     )
     await fetch('/api/links', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(linkPayload) })
@@ -188,7 +188,7 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
                                         display: 'flex', alignItems: 'flex-start', gap: 6,
                                         padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.04)',
                                         background: ls.isDragging ? '#251f41' : 'transparent',
-                                        opacity: l.is_visible === false ? 0.45 : 1,
+                                        opacity: (l as any).is_visible === false ? 0.45 : 1,
                                       }}
                                     >
                                       {/* link drag handle */}
@@ -208,16 +208,16 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
                                       {/* 새 탭 토글 */}
                                       <div style={{ width: 44, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 26 }}>
                                         <ToggleBtn
-                                          on={l.open_in_new_tab ?? true}
-                                          onChange={v => updateLink(si, li, { open_in_new_tab: v })}
+                                          on={(l as any).open_in_new_tab ?? true}
+                                          onChange={v => updateLink(si, li, { open_in_new_tab: v } as any)}
                                         />
                                       </div>
 
                                       {/* 표시 토글 */}
                                       <div style={{ width: 44, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 26 }}>
                                         <ToggleBtn
-                                          on={l.is_visible ?? true}
-                                          onChange={v => updateLink(si, li, { is_visible: v })}
+                                          on={(l as any).is_visible ?? true}
+                                          onChange={v => updateLink(si, li, { is_visible: v } as any)}
                                           activeColor="#5dcaa5"
                                           inactiveColor="#444"
                                         />

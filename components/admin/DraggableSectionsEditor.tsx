@@ -57,7 +57,7 @@ export default function DraggableSectionsEditor({ initialSections, initialLinks,
   const addLink = (si: number) => setSections(prev => prev.map((s, i) => i !== si ? s : {
     ...s, links: [...s.links, {
       id: `new-${Date.now()}`, section_id: s.id, title: '', subtitle: null,
-      url: '#', icon_text: '', icon_url: null, icon_mode: 'text',
+      url: '#', icon_text: '', icon_url: null, icon_mode: 'text' as const,
       sort_order: s.links.length, click_count: 0,
       visible: true, new_tab: true, _new: true,
     }]
@@ -70,7 +70,7 @@ export default function DraggableSectionsEditor({ initialSections, initialLinks,
 
     const linkPayload = sections.flatMap((s, si) =>
       s.links.map((l, li) => ({
-        ...(l._new ? {} : { id: l.id }),
+        ...((l as any)._new ? {} : { id: l.id }),
         section_id: s.id, title: l.title, subtitle: l.subtitle || null,
         url: l.url, icon_text: l.icon_text, icon_url: l.icon_url, icon_mode: l.icon_mode,
         sort_order: li, click_count: l.click_count ?? 0,

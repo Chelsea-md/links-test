@@ -71,6 +71,11 @@ export interface ThemeSettings {
   spacing: SpacingSettings
 }
 
+export interface DailyStat {
+  date: string
+  count: number
+}
+
 // Phase 1: 기간별 클릭 집계
 export interface ClicksByDay {
   day: string

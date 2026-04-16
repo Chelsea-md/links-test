@@ -39,10 +39,10 @@ export default async function PublicPage() {
   const sp = theme.spacing
 
   // Dynamic Google Fonts loading
-  const fontFamilies = [...new Set([
+  const fontFamilies = Array.from(new Set([
     theme.handle.fontFamily, theme.bio.fontFamily, theme.sectionTitle.fontFamily,
     theme.linkTitle.fontFamily, theme.linkSubtitle.fontFamily, theme.socialBar.fontFamily,
-  ])]
+  ]))
   const fontsUrl = buildGoogleFontsUrl(fontFamilies)
 
   if (!profile) {

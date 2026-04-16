@@ -38,7 +38,7 @@ export default function DesignEditor({ initialSettings, profile, socials, sectio
 
   // Dynamic font loading for preview
   useEffect(() => {
-    const families = [...new Set(Object.values(settings).filter(s => s && typeof s === 'object' && 'fontFamily' in s).map((s: any) => s.fontFamily))]
+    const families = Array.from(new Set(Object.values(settings).filter(s => s && typeof s === 'object' && 'fontFamily' in s).map((s: any) => s.fontFamily)))
     const url = buildGoogleFontsUrl(families)
     const existing = document.querySelector('link[data-theme-fonts]')
     if (existing) existing.remove()

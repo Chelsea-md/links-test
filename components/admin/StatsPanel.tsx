@@ -6,7 +6,7 @@ export default function StatsPanel({ sections, links, monthClicks }: {
 }) {
   const totalClicks = links.reduce((s, l) => s + (l.click_count ?? 0), 0)
   const topLink = [...links].sort((a, b) => (b.click_count ?? 0) - (a.click_count ?? 0))[0]
-  const visibleLinks = links.filter(l => l.is_visible !== false)
+  const visibleLinks = links.filter(l => (l as any).is_visible !== false)
 
   const statCard = (label: string, value: string | number, sub?: string, invert = false) => (
     <div style={{
@@ -47,7 +47,7 @@ export default function StatsPanel({ sections, links, monthClicks }: {
             const sec = sections.find(s => s.id === link.section_id)
             const pct = totalClicks > 0 ? Math.round((link.click_count / totalClicks) * 100) : 0
             return (
-              <tr key={link.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', opacity: link.is_visible === false ? 0.45 : 1 }}>
+              <tr key={link.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', opacity: (link as any).is_visible === false ? 0.45 : 1 }}>
                 <td style={{ padding: '12px 14px', fontFamily: "'Manrope', sans-serif", fontWeight: 600, fontSize: 13, color: 'rgba(244,241,255,0.9)' }}>{link.title}</td>
                 <td style={{ padding: '12px 14px' }}>
                   <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', border: '1px solid rgba(255,255,255,0.12)', padding: '3px 8px', color: 'rgba(255,255,255,0.45)' }}>
@@ -55,8 +55,8 @@ export default function StatsPanel({ sections, links, monthClicks }: {
                   </span>
                 </td>
                 <td style={{ padding: '12px 14px' }}>
-                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 9, letterSpacing: '0.08em', color: link.is_visible === false ? 'rgba(255,100,100,0.6)' : 'rgba(93,202,165,0.8)' }}>
-                    {link.is_visible === false ? '숨김' : '표시'}
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 9, letterSpacing: '0.08em', color: (link as any).is_visible === false ? 'rgba(255,100,100,0.6)' : 'rgba(93,202,165,0.8)' }}>
+                    {(link as any).is_visible === false ? '숨김' : '표시'}
                   </span>
                 </td>
                 <td style={{ padding: '12px 14px', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: '#fff' }}>{link.click_count ?? 0}</td>

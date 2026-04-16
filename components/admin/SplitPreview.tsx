@@ -90,7 +90,7 @@ export default function SplitPreview({ profile, socials, sections }: Props) {
                 <span style={{ ...mono, fontSize: 7, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(210,185,255,0.8)' }}>{sec.title}</span>
                 <div style={{ flex: 1, height: 1, background: 'linear-gradient(90deg,rgba(123,57,252,0.3),transparent)' }} />
               </div>
-              {sec.links.filter(l => l.is_visible !== false).map((l, i) => (
+              {sec.links.filter(l => (l as any).is_visible !== false).map((l, i) => (
                 <div key={l.id} style={{
                   display: 'flex', alignItems: 'center', gap: 6,
                   padding: '0 8px', height: 28,

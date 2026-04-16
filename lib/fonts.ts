@@ -64,7 +64,7 @@ export const SPACING_LABELS: Record<keyof SpacingSettings, { label: string; min:
 }
 
 export function buildGoogleFontsUrl(families: string[]): string {
-  const unique = [...new Set(families.filter(Boolean))]
+  const unique = Array.from(new Set(families.filter(Boolean)))
   if (!unique.length) return ''
   const params = unique
     .map(f => `family=${f.replace(/ /g, '+')}:wght@400;500;600;700`)
