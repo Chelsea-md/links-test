@@ -1,3 +1,4 @@
+import { Metadata } from 'next'
 import { supabase } from '@/lib/supabase'
 import { Profile, Social, Section, ThemeSettings } from '@/types'
 import { DEFAULT_THEME, DEFAULT_SPACING, buildGoogleFontsUrl } from '@/lib/fonts'
@@ -5,7 +6,34 @@ import ProfileHeader from '@/components/public/ProfileHeader'
 import SocialBar from '@/components/public/SocialBar'
 import LinkSection from '@/components/public/LinkSection'
 
-export const revalidate = 30 // ISR: revalidate every 30 seconds
+export const revalidate = 30
+
+const SITE_URL = process.env.NEXTAUTH_URL || 'https://stagelink-seven.vercel.app'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { data: profile } = await supabase.from('profiles').select('handle, bio, logo_url').single()
+  const title = 'CONX Links | Connecting Culture, Capital, and Technology'
+  const description = profile?.bio || 'Trust-based mainnet for culture & finance.'
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: SITE_URL,
+      siteName: 'CONX Links',
+      images: [{ url: `${SITE_URL}/api/og`, width: 1200, height: 630, alt: 'CONX Links' }],
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [`${SITE_URL}/api/og`],
+    },
+  }
+}
 
 async function getData() {
   const [profileRes, socialsRes, sectionsRes, linksRes, themeRes] = await Promise.all([

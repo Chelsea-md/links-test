@@ -25,6 +25,7 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
     }))
   )
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   function notify(updated: SectionDraft[]) {
     setSections(updated)
@@ -94,36 +95,52 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
 
   const save = async () => {
     setSaving(true)
+    setSaveError('')
 
-    // 1) 섹션 저장 (새 섹션은 ID 매핑 반환)
-    const secPayload = sections.map((s, i) => ({ id: s.id, title: s.title, sort_order: i }))
-    const secRes = await fetch('/api/sections', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(secPayload) })
-    const secData = await secRes.json().catch(() => ({}))
-    const idMap: Record<string, string> = secData.idMap ?? {}
+    try {
+      // 1) 섹션 저장
+      const secPayload = sections.map((s, i) => ({ id: s.id, title: s.title, sort_order: i }))
+      const secRes = await fetch('/api/sections', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(secPayload) })
+      if (!secRes.ok) {
+        const d = await secRes.json().catch(() => ({}))
+        setSaveError(d.error || `Sections save failed (${secRes.status})`)
+        setSaving(false)
+        return
+      }
+      const secData = await secRes.json().catch(() => ({}))
+      const idMap: Record<string, string> = secData.idMap ?? {}
 
-    // 2) 링크 저장 (새 섹션의 가짜 ID를 실제 ID로 교체)
-    const linkPayload = sections.flatMap((s) =>
-      s.links.map((l, li) => {
-        const realSectionId = idMap[s.id] || s.id
-        return {
-          ...((l as any)._new || String(l.id).startsWith('new-') ? {} : { id: l.id }),
-          section_id: realSectionId, title: l.title, subtitle: l.subtitle || null,
-          url: l.url, icon_text: l.icon_text, icon_url: l.icon_url, icon_mode: l.icon_mode,
-          sort_order: li, click_count: l.click_count ?? 0,
-          is_visible: (l as any).is_visible ?? true,
-          open_in_new_tab: (l as any).open_in_new_tab ?? true,
+      // 2) 링크 저장
+      const linkPayload = sections.flatMap((s) =>
+        s.links.map((l, li) => {
+          const realSectionId = idMap[s.id] || s.id
+          return {
+            ...((l as any)._new || String(l.id).startsWith('new-') ? {} : { id: l.id }),
+            section_id: realSectionId, title: l.title, subtitle: l.subtitle || null,
+            url: l.url, icon_text: l.icon_text, icon_url: l.icon_url, icon_mode: l.icon_mode,
+            sort_order: li, click_count: l.click_count ?? 0,
+            is_visible: (l as any).is_visible ?? true,
+            open_in_new_tab: (l as any).open_in_new_tab ?? true,
+          }
+        })
+      )
+      if (linkPayload.length) {
+        const linkRes = await fetch('/api/links', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(linkPayload) })
+        if (!linkRes.ok) {
+          const d = await linkRes.json().catch(() => ({}))
+          setSaveError(d.error || `Links save failed (${linkRes.status})`)
+          setSaving(false)
+          return
         }
-      })
-    )
-    if (linkPayload.length) {
-      await fetch('/api/links', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(linkPayload) })
+      }
+
+      setSaving(false)
+      onSaved()
+      window.location.reload()
+    } catch (e) {
+      setSaveError('Network error')
+      setSaving(false)
     }
-
-    setSaving(false)
-    onSaved()
-
-    // 페이지 새로고침으로 실제 DB 데이터 반영
-    window.location.reload()
   }
 
   const inp = (val: string, ph: string, flex: string, onChange: (v: string) => void) => (
@@ -263,6 +280,7 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
         </Droppable>
       </DragDropContext>
 
+      {saveError && <div style={{ color: 'rgba(255,100,100,0.8)', fontSize: 14, marginTop: 8 }}>{saveError}</div>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
         <OpsBtn label={saving ? t('common.saving') : t('sections.saveAll')} onClick={save} />
       </div>

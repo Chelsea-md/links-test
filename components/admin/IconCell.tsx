@@ -2,6 +2,7 @@
 import { useState, useRef } from 'react'
 import { useLocale } from '@/lib/locale-context'
 import { OpsBtn } from './AdminDashboard'
+import AssetPicker from './AssetPicker'
 
 interface IconCellProps {
   iconText: string
@@ -15,38 +16,41 @@ interface IconCellProps {
 export default function IconCell({ iconText, iconUrl, iconMode, onTextChange, onImgChange, onModeChange }: IconCellProps) {
   const { t } = useLocale()
   const [uploading, setUploading] = useState(false)
+  const [showAssets, setShowAssets] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     setUploading(true)
-    const fd = new FormData()
-    fd.append('file', file)
-    const res = await fetch('/api/upload', { method: 'POST', body: fd })
-    const data = await res.json()
-    if (data.url) onImgChange(data.url)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await fetch('/api/upload', { method: 'POST', body: fd })
+      if (!res.ok) { alert('Upload failed: ' + res.statusText); setUploading(false); return }
+      const data = await res.json()
+      if (data.url) { onImgChange(data.url); onModeChange('img') }
+      else if (data.error) alert('Upload error: ' + data.error)
+    } catch { alert('Network error during upload') }
     setUploading(false)
   }
 
   const tabStyle = (active: boolean) => ({
-    fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase' as const,
+    fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase' as const,
     padding: '4px 10px', cursor: 'pointer',
     border: '1px solid rgba(123,57,252,0.3)',
     background: active ? '#7b39fc' : '#251f41',
     color: active ? '#fff' : '#e8e4ff',
-    transition: 'background 80ms, color 80ms',
   })
 
   const inp = {
     width: '100%', background: 'rgba(255,255,255,0.04)',
     border: '1px solid rgba(255,255,255,0.08)', color: '#f4f1ff',
-    fontFamily: iconMode === 'text' ? 'var(--mono)' : 'var(--sans)',
-    fontSize: 11, padding: '6px 8px', outline: 'none',
+    fontSize: 12, padding: '6px 8px', outline: 'none',
   }
 
   return (
-    <div style={{ width: 108, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div style={{ width: 120, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
       {/* Mode tabs */}
       <div style={{ display: 'flex' }}>
         <button style={{ ...tabStyle(iconMode === 'text'), borderRight: 'none' }} onClick={() => onModeChange('text')}>{t('icon.text')}</button>
@@ -62,22 +66,24 @@ export default function IconCell({ iconText, iconUrl, iconMode, onTextChange, on
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {/* Preview */}
-          <div style={{ width: 34, height: 34, border: '1px solid rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: 'rgba(255,255,255,0.04)' }}>
+          <div style={{ width: 38, height: 38, border: '1px solid rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: 'rgba(255,255,255,0.04)' }}>
             {iconUrl
               ? <img src={iconUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              : <span style={{ fontFamily: 'var(--mono)', fontSize: 9, color: 'rgba(255,255,255,0.3)' }}>—</span>
+              : <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>—</span>
             }
           </div>
-          {/* URL input */}
-          <input
-            type="text" value={(iconUrl && !iconUrl.startsWith('data:')) ? iconUrl : ''} placeholder={t('icon.imageUrl')}
-            style={{ ...inp, fontFamily: 'var(--sans)' as string }}
-            onChange={e => onImgChange(e.target.value || null)}
-          />
-          {/* File upload */}
+          {/* Buttons */}
           <input type="file" accept="image/*" ref={fileRef} style={{ display: 'none' }} onChange={handleFile} />
-          <OpsBtn label={uploading ? t('profile.uploading') : t('icon.device')} onClick={() => fileRef.current?.click()} sm />
+          <OpsBtn label={uploading ? '...' : t('icon.device')} onClick={() => fileRef.current?.click()} sm />
+          <OpsBtn label="Assets" onClick={() => setShowAssets(true)} sm />
         </div>
+      )}
+
+      {showAssets && (
+        <AssetPicker
+          onSelect={url => { onImgChange(url); onModeChange('img') }}
+          onClose={() => setShowAssets(false)}
+        />
       )}
     </div>
   )
