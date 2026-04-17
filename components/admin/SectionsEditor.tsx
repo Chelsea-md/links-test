@@ -27,44 +27,45 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
 
-  function notify(updated: SectionDraft[]) {
-    setSections(updated)
-    onStateChange?.(updated)
+  // All updates use functional setState to avoid stale closures
+  // (critical for atomic multi-call patterns like upload → onImgChange + onModeChange)
+  function applyUpdate(updater: (prev: SectionDraft[]) => SectionDraft[]) {
+    setSections(prev => {
+      const next = updater(prev)
+      onStateChange?.(next)
+      return next
+    })
   }
 
   const updateSec = (si: number, patch: Partial<Section>) => {
-    const next = sections.map((s, i) => i === si ? { ...s, ...patch } : s)
-    notify(next)
+    applyUpdate(prev => prev.map((s, i) => i === si ? { ...s, ...patch } : s))
   }
 
   const updateLink = (si: number, li: number, patch: Partial<LinkDraft>) => {
-    const next = sections.map((s, i) => i !== si ? s : {
+    applyUpdate(prev => prev.map((s, i) => i !== si ? s : {
       ...s, links: s.links.map((l, j) => j === li ? { ...l, ...patch } : l)
-    })
-    notify(next)
+    }))
   }
 
   const addSection = () => {
-    notify([...sections, { id: `new-sec-${Date.now()}`, title: 'New Section', sort_order: sections.length, links: [] }])
+    applyUpdate(prev => [...prev, { id: `new-sec-${Date.now()}`, title: 'New Section', sort_order: prev.length, links: [] }])
   }
 
-  const removeSection = (si: number) => notify(sections.filter((_, i) => i !== si))
+  const removeSection = (si: number) => applyUpdate(prev => prev.filter((_, i) => i !== si))
 
   const addLink = (si: number) => {
-    const next = sections.map((s, i) => i !== si ? s : {
+    applyUpdate(prev => prev.map((s, i) => i !== si ? s : {
       ...s, links: [...s.links, {
         id: `new-link-${Date.now()}`, section_id: s.id, title: '', subtitle: null, url: '#',
         icon_text: '', icon_url: null, icon_mode: 'text' as const,
         sort_order: s.links.length, click_count: 0,
         visible: true, new_tab: true, _new: true,
       }]
-    })
-    notify(next)
+    }))
   }
 
   const removeLink = (si: number, li: number) => {
-    const next = sections.map((s, i) => i !== si ? s : { ...s, links: s.links.filter((_, j) => j !== li) })
-    notify(next)
+    applyUpdate(prev => prev.map((s, i) => i !== si ? s : { ...s, links: s.links.filter((_, j) => j !== li) }))
   }
 
   // ── Drag and Drop ──────────────────────────────
@@ -73,24 +74,26 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
     if (!destination) return
 
     if (type === 'SECTION') {
-      const next = Array.from(sections)
-      const [moved] = next.splice(source.index, 1)
-      next.splice(destination.index, 0, moved)
-      notify(next)
+      applyUpdate(prev => {
+        const next = Array.from(prev)
+        const [moved] = next.splice(source.index, 1)
+        next.splice(destination.index, 0, moved)
+        return next
+      })
       return
     }
 
-    // type === 'LINK:{sectionId}'
-    const si = sections.findIndex(s => `LINK:${s.id}` === type)
-    if (si === -1) return
-    const next = sections.map((s, i) => {
-      if (i !== si) return s
-      const links = Array.from(s.links)
-      const [moved] = links.splice(source.index, 1)
-      links.splice(destination.index, 0, moved)
-      return { ...s, links }
+    applyUpdate(prev => {
+      const si = prev.findIndex(s => `LINK:${s.id}` === type)
+      if (si === -1) return prev
+      return prev.map((s, i) => {
+        if (i !== si) return s
+        const links = Array.from(s.links)
+        const [moved] = links.splice(source.index, 1)
+        links.splice(destination.index, 0, moved)
+        return { ...s, links }
+      })
     })
-    notify(next)
   }
 
   const save = async () => {
@@ -229,6 +232,7 @@ export default function SectionsEditor({ initialSections, initialLinks, onSaved,
                                         onTextChange={v => updateLink(si, li, { icon_text: v })}
                                         onImgChange={url => updateLink(si, li, { icon_url: url })}
                                         onModeChange={m => updateLink(si, li, { icon_mode: m })}
+                                        onImageSet={url => updateLink(si, li, { icon_url: url, icon_mode: 'img' })}
                                       />
 
                                       {inp(l.title, '타이틀', '2', v => updateLink(si, li, { title: v }))}

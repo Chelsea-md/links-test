@@ -11,13 +11,24 @@ interface IconCellProps {
   onTextChange: (v: string) => void
   onImgChange: (url: string | null) => void
   onModeChange: (m: 'text' | 'img') => void
+  /**
+   * Optional atomic update when an image is picked/uploaded.
+   * Prefer this over separate onImgChange+onModeChange calls to avoid
+   * React state closure race conditions.
+   */
+  onImageSet?: (url: string) => void
 }
 
-export default function IconCell({ iconText, iconUrl, iconMode, onTextChange, onImgChange, onModeChange }: IconCellProps) {
+export default function IconCell({ iconText, iconUrl, iconMode, onTextChange, onImgChange, onModeChange, onImageSet }: IconCellProps) {
   const { t } = useLocale()
   const [uploading, setUploading] = useState(false)
   const [showAssets, setShowAssets] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  const applyImage = (url: string) => {
+    if (onImageSet) onImageSet(url)
+    else { onImgChange(url); onModeChange('img') }
+  }
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -29,7 +40,7 @@ export default function IconCell({ iconText, iconUrl, iconMode, onTextChange, on
       const res = await fetch('/api/upload', { method: 'POST', credentials: 'include', body: fd })
       if (!res.ok) { alert('Upload failed: ' + res.statusText); setUploading(false); return }
       const data = await res.json()
-      if (data.url) { onImgChange(data.url); onModeChange('img') }
+      if (data.url) applyImage(data.url)
       else if (data.error) alert('Upload error: ' + data.error)
     } catch { alert('Network error during upload') }
     setUploading(false)
@@ -81,7 +92,7 @@ export default function IconCell({ iconText, iconUrl, iconMode, onTextChange, on
 
       {showAssets && (
         <AssetPicker
-          onSelect={url => { onImgChange(url); onModeChange('img') }}
+          onSelect={url => applyImage(url)}
           onClose={() => setShowAssets(false)}
         />
       )}

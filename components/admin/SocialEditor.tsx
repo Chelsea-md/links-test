@@ -91,6 +91,7 @@ export default function SocialEditor({ initialSocials, onSaved }: { initialSocia
               onTextChange={v => update(i, { icon_text: v })}
               onImgChange={url => update(i, { icon_url: url })}
               onModeChange={m => update(i, { icon_mode: m })}
+              onImageSet={url => update(i, { icon_url: url, icon_mode: 'img' })}
             />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: 90 }}>
               <span style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.25)' }}>{t('social.label')}</span>
