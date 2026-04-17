@@ -5,6 +5,7 @@ import { DEFAULT_THEME, DEFAULT_SPACING, buildGoogleFontsUrl } from '@/lib/fonts
 import ProfileHeader from '@/components/public/ProfileHeader'
 import SocialBar from '@/components/public/SocialBar'
 import LinkSection from '@/components/public/LinkSection'
+import ShareButton from '@/components/public/ShareButton'
 
 export const revalidate = 30
 
@@ -91,6 +92,7 @@ export default async function PublicPage() {
   return (
     <>
     <link rel="stylesheet" href={fontsUrl} />
+    <ShareButton siteUrl={SITE_URL} handle={profile.handle} bio={profile.bio} />
     <div className="bg-glow" style={{ position: 'relative', minHeight: '100vh' }}>
       {/* Background video */}
       <video
