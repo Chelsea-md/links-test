@@ -76,6 +76,27 @@ export interface DailyStat {
   count: number
 }
 
+// Unified analytics events
+export type EventType = 'link_click' | 'social_click' | 'share_click'
+
+export interface AnalyticsEvent {
+  id: string
+  event_type: EventType
+  item_key: string
+  item_title: string | null
+  occurred_at: string
+}
+
+export interface EventStats {
+  total: number
+  days: number
+  daily: DailyStat[]
+  byType: Record<EventType, number>
+  topLinks: { key: string; title: string; count: number }[]
+  topSocials: { key: string; title: string; count: number }[]
+  shareBreakdown: Record<string, number>
+}
+
 // Phase 1: 기간별 클릭 집계
 export interface ClicksByDay {
   day: string

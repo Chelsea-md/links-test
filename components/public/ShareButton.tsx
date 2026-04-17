@@ -25,7 +25,16 @@ export default function ShareButton({ siteUrl, handle, bio, inline = false }: Pr
   const shareUrl = (source: string) => `${siteUrl}/?utm_source=${source}&utm_medium=share`
   const welcomeText = `Get to know your ${handle} — ${bio}`
 
+  const trackShare = (source: 'x' | 'facebook' | 'linkedin' | 'copy') => {
+    fetch('/api/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_type: 'share_click', share_source: source }),
+    }).catch(() => {})
+  }
+
   const copyLink = async () => {
+    trackShare('copy')
     try {
       await navigator.clipboard.writeText(shareUrl('copy'))
       setCopied(true)
@@ -44,6 +53,7 @@ export default function ShareButton({ siteUrl, handle, bio, inline = false }: Pr
   }
 
   const openShare = (platform: 'x' | 'facebook' | 'linkedin') => {
+    trackShare(platform)
     const url = shareUrl(platform)
     const encUrl = encodeURIComponent(url)
     const encText = encodeURIComponent(welcomeText)

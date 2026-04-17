@@ -14,10 +14,17 @@ function LinkCard({ link, linkTitleStyle, linkSubtitleStyle, linkHeight }: LinkC
   if (!link.visible) return null
 
   const handleClick = () => {
+    // Legacy click counter (keeps links.click_count working)
     fetch('/api/clicks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ link_id: link.id }),
+    }).catch(() => {})
+    // Unified analytics event (grouped by URL, 30-day rolling)
+    fetch('/api/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_type: 'link_click', url: link.url, title: link.title }),
     }).catch(() => {})
     if (link.url && link.url !== '#') {
       if (link.new_tab) window.open(link.url, '_blank', 'noopener,noreferrer')

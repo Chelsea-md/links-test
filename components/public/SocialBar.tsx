@@ -4,11 +4,20 @@ import { useState } from 'react'
 
 function SocialBtn({ social, isLast, socialStyle }: { social: Social; isLast: boolean; socialStyle?: ElementStyle }) {
   const [hovered, setHovered] = useState(false)
+  const track = () => {
+    fetch('/api/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_type: 'social_click', url: social.url, title: social.label || social.icon_text }),
+    }).catch(() => {})
+  }
   return (
     <a
       href={social.url}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={track}
+      onAuxClick={track}
       style={{
         width: 80, height: 68,
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
