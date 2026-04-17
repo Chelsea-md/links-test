@@ -1,8 +1,9 @@
 import { ImageResponse } from 'next/og'
 import { supabaseAdmin } from '@/lib/supabase'
 
-export const runtime = 'edge'
 export const dynamic = 'force-dynamic'
+export const revalidate = 0
+// Use Node runtime (default) — better compatibility with <img> fetching than Edge
 
 export async function GET() {
   const { data: profile } = await supabaseAdmin.from('profiles').select('*').single()
@@ -11,6 +12,22 @@ export async function GET() {
   const bio = profile?.bio || 'Connecting Culture, Capital, and Technology'
   const logoUrl = profile?.logo_url || null
   const logoText = profile?.logo_text || 'CX'
+
+  // Pre-fetch logo as data URL for reliable Satori rendering
+  let logoDataUrl: string | null = null
+  if (logoUrl) {
+    try {
+      const res = await fetch(logoUrl)
+      if (res.ok) {
+        const contentType = res.headers.get('content-type') || 'image/png'
+        const buffer = await res.arrayBuffer()
+        const base64 = Buffer.from(buffer).toString('base64')
+        logoDataUrl = `data:${contentType};base64,${base64}`
+      }
+    } catch {
+      // fall back to text logo
+    }
+  }
 
   return new ImageResponse(
     (
@@ -64,29 +81,28 @@ export async function GET() {
           {/* Logo box */}
           <div
             style={{
-              width: 160,
-              height: 160,
+              width: 180,
+              height: 180,
               border: '2.5px solid rgba(123,57,252,0.75)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               background: 'linear-gradient(145deg, #1a1030, #0e0b1e)',
-              marginBottom: 36,
+              marginBottom: 40,
               overflow: 'hidden',
               boxShadow: '0 0 60px rgba(123,57,252,0.4)',
             }}
           >
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
+            {logoDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
               <img
-                src={logoUrl}
-                alt=""
-                width={160}
-                height={160}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                src={logoDataUrl}
+                width={180}
+                height={180}
+                style={{ width: 180, height: 180, objectFit: 'cover', display: 'flex' }}
               />
             ) : (
-              <div style={{ fontSize: 72, color: '#fff', fontWeight: 700, letterSpacing: '-0.03em', display: 'flex' }}>
+              <div style={{ fontSize: 80, color: '#fff', fontWeight: 700, letterSpacing: '-0.03em', display: 'flex' }}>
                 {logoText}
               </div>
             )}
@@ -95,10 +111,10 @@ export async function GET() {
           {/* Handle */}
           <div
             style={{
-              fontSize: 76,
+              fontSize: 80,
               color: '#fff',
               letterSpacing: '-0.03em',
-              marginBottom: 20,
+              marginBottom: 24,
               fontWeight: 700,
               display: 'flex',
             }}
@@ -109,9 +125,9 @@ export async function GET() {
           {/* Bio */}
           <div
             style={{
-              fontSize: 32,
-              color: 'rgba(244,241,255,0.75)',
-              maxWidth: 900,
+              fontSize: 34,
+              color: 'rgba(244,241,255,0.8)',
+              maxWidth: 940,
               textAlign: 'center',
               lineHeight: 1.4,
               display: 'flex',
@@ -126,20 +142,20 @@ export async function GET() {
         <div
           style={{
             position: 'absolute',
-            bottom: 40,
+            bottom: 44,
             left: '50%',
             transform: 'translateX(-50%)',
             display: 'flex',
             alignItems: 'center',
             gap: 12,
-            fontSize: 22,
+            fontSize: 24,
             letterSpacing: '0.2em',
-            color: 'rgba(180,138,255,0.75)',
+            color: 'rgba(180,138,255,0.8)',
             textTransform: 'uppercase',
             fontWeight: 600,
           }}
         >
-          <div style={{ width: 10, height: 10, background: '#7b39fc', borderRadius: 2, display: 'flex' }} />
+          <div style={{ width: 10, height: 10, background: '#7b39fc', display: 'flex' }} />
           CONX Links
         </div>
       </div>
