@@ -5,9 +5,11 @@ interface Props {
   siteUrl: string
   handle: string
   bio: string
+  /** If true, render as inline button (no fixed positioning). Default: false (floating top-right). */
+  inline?: boolean
 }
 
-export default function ShareButton({ siteUrl, handle, bio }: Props) {
+export default function ShareButton({ siteUrl, handle, bio, inline = false }: Props) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [hover, setHover] = useState(false)
@@ -60,16 +62,20 @@ export default function ShareButton({ siteUrl, handle, bio }: Props) {
     transition: 'background 80ms, border-color 80ms',
   }
 
+  const buttonPositionStyle: React.CSSProperties = inline
+    ? { position: 'relative' as const }
+    : { position: 'fixed' as const, top: 24, right: 24, zIndex: 50 }
+
   return (
     <>
-      {/* Floating Share Button */}
+      {/* Share Button */}
       <button
         onClick={() => setOpen(true)}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         aria-label="Share"
         style={{
-          position: 'fixed', top: 24, right: 24, zIndex: 50,
+          ...buttonPositionStyle,
           width: 52, height: 52, borderRadius: '50%',
           background: hover ? 'rgba(123,57,252,0.95)' : 'rgba(8,6,18,0.75)',
           backdropFilter: 'blur(8px)',

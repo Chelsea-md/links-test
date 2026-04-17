@@ -92,7 +92,6 @@ export default async function PublicPage() {
   return (
     <>
     <link rel="stylesheet" href={fontsUrl} />
-    <ShareButton siteUrl={SITE_URL} handle={profile.handle} bio={profile.bio} />
     <div className="bg-glow" style={{ position: 'relative', minHeight: '100vh' }}>
       {/* Background video */}
       <video
@@ -124,9 +123,13 @@ export default async function PublicPage() {
           />
         ))}
         <div style={{ marginTop: 44, paddingTop: 20, borderTop: '1px solid rgba(255,255,255,0.07)', textAlign: 'center' }}>
-          <p style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.16)' }}>
+          <p style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.16)', margin: 0 }}>
             Powered by <span style={{ color: 'rgba(123,57,252,0.5)' }}>CONX</span> · Trust-based mainnet
           </p>
+        </div>
+        {/* Share button — right-aligned, below footer */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
+          <ShareButton siteUrl={SITE_URL} handle={profile.handle} bio={profile.bio} inline />
         </div>
       </div>
     </div>
