@@ -31,6 +31,14 @@ export default function AdminDashboard({ initialProfile, initialSocials, initial
   const { t, locale, setLocale } = useLocale()
   const [tab, setTab] = useState<Tab>('dashboard')
   const [saved, setSaved] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const handleRefresh = () => {
+    setRefreshing(true)
+    setRefreshKey(k => k + 1)
+    setTimeout(() => setRefreshing(false), 600)
+  }
 
   const [previewProfile, setPreviewProfile] = useState<Profile | null>(initialProfile)
   const [previewSocials] = useState<Social[]>(initialSocials)
@@ -85,8 +93,27 @@ export default function AdminDashboard({ initialProfile, initialSocials, initial
       {/* Body */}
       {tab === 'dashboard' && (
         <div style={{ maxWidth: 1100, margin: '0 auto', width: '100%', padding: '32px 24px 80px' }}>
-          <ClickChart />
-          <StatsPanel sections={initialSections} links={initialLinks} monthClicks={monthClicks} />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+            <button
+              onClick={handleRefresh}
+              disabled={refreshing}
+              style={{
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase',
+                padding: '9px 18px', cursor: refreshing ? 'wait' : 'pointer',
+                border: '1px solid rgba(123,57,252,0.4)',
+                background: refreshing ? '#1a1530' : '#251f41',
+                color: '#e8e4ff',
+                display: 'inline-flex', alignItems: 'center', gap: 8,
+                transition: 'all 80ms',
+              }}
+            >
+              <span style={{ display: 'inline-block', transform: refreshing ? 'rotate(360deg)' : 'rotate(0deg)', transition: 'transform 600ms ease' }}>↻</span>
+              {refreshing ? t('common.refreshing') : t('common.refresh')}
+            </button>
+          </div>
+          <ClickChart refreshKey={refreshKey} />
+          <StatsPanel sections={initialSections} links={initialLinks} monthClicks={monthClicks} refreshKey={refreshKey} />
         </div>
       )}
 

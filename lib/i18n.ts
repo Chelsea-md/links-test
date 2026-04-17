@@ -78,6 +78,58 @@ const translations = {
   // Common
   'common.save': { ko: '저장', en: 'Save' },
   'common.saving': { ko: '저장 중...', en: 'Saving...' },
+  'common.loading': { ko: '로딩 중...', en: 'Loading...' },
+  'common.refresh': { ko: '새로고침', en: 'Refresh' },
+  'common.refreshing': { ko: '새로고침 중...', en: 'Refreshing...' },
+
+  // Dashboard — chart
+  'dash.chart.title': { ko: '분석', en: 'Analytics' },
+  'dash.chart.lastDays': { ko: '최근 {n}일', en: 'Last {n} Days' },
+  'dash.chart.totalEvents': { ko: '전체 이벤트', en: 'total events' },
+  'dash.chart.links': { ko: '링크', en: 'Links' },
+  'dash.chart.socials': { ko: '소셜', en: 'Socials' },
+  'dash.chart.shares': { ko: '공유', en: 'Shares' },
+  'dash.chart.period7': { ko: '7일', en: '7 Days' },
+  'dash.chart.period30': { ko: '30일', en: '30 Days' },
+  'dash.chart.footer': { ko: '롤링 30일 데이터 · 자동 삭제', en: 'Rolling 30-day window · auto-purged' },
+
+  // Dashboard — stats
+  'dash.stats.last30': { ko: '· 최근 30일', en: '· Last 30 Days' },
+  'dash.stats.subtitle': { ko: '30일 후 자동 삭제 · URL 기준 그룹 (삭제/재생성에도 유지)', en: 'Data auto-purged after 30 days · Items grouped by URL (survives delete/recreate)' },
+  'dash.stats.linkClicks': { ko: '링크 클릭', en: 'Link Clicks' },
+  'dash.stats.socialClicks': { ko: '소셜 클릭', en: 'Social Clicks' },
+  'dash.stats.shares': { ko: '공유', en: 'Shares' },
+  'dash.stats.last30days': { ko: '최근 30일', en: 'Last 30 days' },
+  'dash.stats.activeLinks': { ko: '활성 링크', en: 'Active Links' },
+  'dash.stats.sectionsCount': { ko: '{n}개 섹션', en: '{n} sections' },
+
+  // Dashboard — Top Links
+  'dash.topLinks.title': { ko: '인기 링크', en: 'Top Links' },
+  'dash.topLinks.subtitle': { ko: 'URL 기준 · 삭제/재생성 통합', en: 'By URL · combines delete/recreate' },
+  'dash.topLinks.empty': { ko: '아직 링크 클릭 없음', en: 'No link clicks yet' },
+  'dash.col.link': { ko: '링크', en: 'Link' },
+  'dash.col.url': { ko: 'URL', en: 'URL' },
+  'dash.col.clicks': { ko: '클릭', en: 'Clicks' },
+  'dash.col.share': { ko: '비율', en: 'Share' },
+
+  // Dashboard — Top Socials
+  'dash.topSocials.title': { ko: '인기 소셜', en: 'Top Socials' },
+  'dash.topSocials.subtitle': { ko: '소셜 아이콘 바 클릭', en: 'Social icon bar clicks' },
+  'dash.topSocials.empty': { ko: '아직 소셜 클릭 없음', en: 'No social clicks yet' },
+  'dash.col.social': { ko: '소셜', en: 'Social' },
+
+  // Dashboard — Share Breakdown
+  'dash.share.title': { ko: '공유 상세', en: 'Share Breakdown' },
+  'dash.share.subtitle': { ko: '플랫폼별 (Share 버튼에서)', en: 'By platform (from Share button)' },
+  'dash.share.empty': { ko: '아직 공유 없음', en: 'No shares yet' },
+
+  // Dashboard — All-time
+  'dash.allTime.title': { ko: '전체 누적 링크 클릭', en: 'All-time Link Counts' },
+  'dash.allTime.subtitle': { ko: '누적 카운터 (기간 제한 없음)', en: 'Cumulative counter (not time-bound)' },
+  'dash.col.section': { ko: '섹션', en: 'Section' },
+  'dash.col.status': { ko: '상태', en: 'Status' },
+  'dash.status.hidden': { ko: '숨김', en: 'Hidden' },
+  'dash.status.visible': { ko: '표시', en: 'Visible' },
 } as const
 
 export type TranslationKey = keyof typeof translations

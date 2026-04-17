@@ -1,11 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { DailyStat, EventType } from '@/types'
-
-const PERIODS = [
-  { label: '7일', days: 7 },
-  { label: '30일', days: 30 },
-]
+import { useLocale } from '@/lib/locale-context'
 
 interface Stats {
   daily: DailyStat[]
@@ -13,10 +9,16 @@ interface Stats {
   byType: Record<EventType, number>
 }
 
-export default function ClickChart() {
+export default function ClickChart({ refreshKey = 0 }: { refreshKey?: number }) {
+  const { t } = useLocale()
   const [days, setDays] = useState(7)
   const [stats, setStats] = useState<Stats>({ daily: [], total: 0, byType: { link_click: 0, social_click: 0, share_click: 0 } })
   const [loading, setLoading] = useState(true)
+
+  const PERIODS = [
+    { label: t('dash.chart.period7'), days: 7 },
+    { label: t('dash.chart.period30'), days: 30 },
+  ]
 
   useEffect(() => {
     setLoading(true)
@@ -24,7 +26,7 @@ export default function ClickChart() {
       .then(r => r.json())
       .then(d => setStats({ daily: d.daily ?? [], total: d.total ?? 0, byType: d.byType ?? { link_click: 0, social_click: 0, share_click: 0 } }))
       .finally(() => setLoading(false))
-  }, [days])
+  }, [days, refreshKey])
 
   const data = stats.daily
   const max = Math.max(...data.map(d => d.count), 1)
@@ -41,19 +43,19 @@ export default function ClickChart() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ ...mono, fontSize: 12, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#b48aff', marginBottom: 6 }}>
-            Analytics · Last {days} Days
+            {t('dash.chart.title')} · {t('dash.chart.lastDays').replace('{n}', String(days))}
           </div>
           <div style={{ fontFamily: "'Instrument Serif', serif", fontSize: 36, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1 }}>
             {stats.total.toLocaleString()}
             <span style={{ ...mono, fontSize: 13, color: 'rgba(255,255,255,0.4)', marginLeft: 10, letterSpacing: '0.05em' }}>
-              total events
+              {t('dash.chart.totalEvents')}
             </span>
           </div>
           {/* Type breakdown */}
           <div style={{ display: 'flex', gap: 18, marginTop: 14 }}>
-            <TypeBadge label="Links" count={stats.byType.link_click} color="#7b39fc" />
-            <TypeBadge label="Socials" count={stats.byType.social_click} color="#b48aff" />
-            <TypeBadge label="Shares" count={stats.byType.share_click} color="#5dcaa5" />
+            <TypeBadge label={t('dash.chart.links')} count={stats.byType.link_click} color="#7b39fc" />
+            <TypeBadge label={t('dash.chart.socials')} count={stats.byType.social_click} color="#b48aff" />
+            <TypeBadge label={t('dash.chart.shares')} count={stats.byType.share_click} color="#5dcaa5" />
           </div>
         </div>
 
@@ -84,7 +86,7 @@ export default function ClickChart() {
       <div style={{ overflowX: 'auto' }}>
         {loading ? (
           <div style={{ height: H + 30, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ ...mono, fontSize: 12, color: 'rgba(255,255,255,0.2)', letterSpacing: '0.1em' }}>LOADING...</span>
+            <span style={{ ...mono, fontSize: 12, color: 'rgba(255,255,255,0.2)', letterSpacing: '0.1em' }}>{t('common.loading').toUpperCase()}</span>
           </div>
         ) : (
           <svg width={Math.max(chartW, 300)} height={H + 30} style={{ display: 'block', overflow: 'visible' }}>
@@ -115,7 +117,7 @@ export default function ClickChart() {
       </div>
 
       <div style={{ ...mono, fontSize: 10, color: 'rgba(255,255,255,0.25)', letterSpacing: '0.08em', marginTop: 16, textTransform: 'uppercase' }}>
-        Rolling 30-day window · auto-purged
+        {t('dash.chart.footer')}
       </div>
     </div>
   )

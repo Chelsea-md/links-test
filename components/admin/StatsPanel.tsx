@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { Section, Link } from '@/types'
+import { useLocale } from '@/lib/locale-context'
 
 interface EventStats {
   total: number
@@ -11,18 +12,20 @@ interface EventStats {
   shareBreakdown: Record<string, number>
 }
 
-export default function StatsPanel({ sections, links, monthClicks }: {
-  sections: Section[]; links: Link[]; monthClicks: number
+export default function StatsPanel({ sections, links, refreshKey = 0 }: {
+  sections: Section[]; links: Link[]; monthClicks: number; refreshKey?: number
 }) {
+  const { t } = useLocale()
   const [stats, setStats] = useState<EventStats | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    setLoading(true)
     fetch('/api/events?days=30', { credentials: 'include' })
       .then(r => r.json())
       .then(d => setStats(d))
       .finally(() => setLoading(false))
-  }, [])
+  }, [refreshKey])
 
   const totalClicks = links.reduce((s, l) => s + (l.click_count ?? 0), 0)
   const visibleLinks = links.filter(l => (l as any).is_visible !== false)
@@ -55,26 +58,26 @@ export default function StatsPanel({ sections, links, monthClicks }: {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
-        <div style={{ fontFamily: serif, fontSize: 30, color: '#fff', letterSpacing: '-0.02em' }}>Analytics</div>
-        <span style={{ fontFamily: mono, fontSize: 11, color: 'rgba(180,138,255,0.7)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>· Last 30 Days</span>
+        <div style={{ fontFamily: serif, fontSize: 30, color: '#fff', letterSpacing: '-0.02em' }}>{t('dash.chart.title')}</div>
+        <span style={{ fontFamily: mono, fontSize: 11, color: 'rgba(180,138,255,0.7)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>{t('dash.stats.last30')}</span>
       </div>
       <div style={{ fontFamily: mono, fontSize: 11, color: 'rgba(244,241,255,0.4)', letterSpacing: '0.08em', marginBottom: 24 }}>
-        Data auto-purged after 30 days · Items grouped by URL (survives delete/recreate)
+        {t('dash.stats.subtitle')}
       </div>
 
       {/* Stat cards — overall */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, marginBottom: 32, background: 'rgba(255,255,255,0.04)' }}>
-        {statCard('Link Clicks', stats?.byType.link_click.toLocaleString() ?? '—', 'Last 30 days')}
-        {statCard('Social Clicks', stats?.byType.social_click.toLocaleString() ?? '—', 'Last 30 days')}
-        {statCard('Shares', stats?.byType.share_click.toLocaleString() ?? '—', 'Last 30 days')}
-        {statCard('Active Links', `${visibleLinks.length}/${links.length}`, `${sections.length} sections`, true)}
+        {statCard(t('dash.stats.linkClicks'), stats?.byType.link_click.toLocaleString() ?? '—', t('dash.stats.last30days'))}
+        {statCard(t('dash.stats.socialClicks'), stats?.byType.social_click.toLocaleString() ?? '—', t('dash.stats.last30days'))}
+        {statCard(t('dash.stats.shares'), stats?.byType.share_click.toLocaleString() ?? '—', t('dash.stats.last30days'))}
+        {statCard(t('dash.stats.activeLinks'), `${visibleLinks.length}/${links.length}`, t('dash.stats.sectionsCount').replace('{n}', String(sections.length)), true)}
       </div>
 
       {/* Top Links */}
-      <Panel title="Top Links" subtitle="By URL · combines delete/recreate">
-        {loading ? <Empty>Loading...</Empty> : (stats?.topLinks.length ?? 0) === 0 ? <Empty>No link clicks yet</Empty> : (
+      <Panel title={t('dash.topLinks.title')} subtitle={t('dash.topLinks.subtitle')}>
+        {loading ? <Empty>{t('common.loading')}</Empty> : (stats?.topLinks.length ?? 0) === 0 ? <Empty>{t('dash.topLinks.empty')}</Empty> : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            {tableHead(['Link', 'URL', 'Clicks', 'Share'])}
+            {tableHead([t('dash.col.link'), t('dash.col.url'), t('dash.col.clicks'), t('dash.col.share')])}
             <tbody>
               {stats!.topLinks.map(row => {
                 const total = stats!.byType.link_click
@@ -99,10 +102,10 @@ export default function StatsPanel({ sections, links, monthClicks }: {
       </Panel>
 
       {/* Top Socials */}
-      <Panel title="Top Socials" subtitle="Social icon bar clicks">
-        {loading ? <Empty>Loading...</Empty> : (stats?.topSocials.length ?? 0) === 0 ? <Empty>No social clicks yet</Empty> : (
+      <Panel title={t('dash.topSocials.title')} subtitle={t('dash.topSocials.subtitle')}>
+        {loading ? <Empty>{t('common.loading')}</Empty> : (stats?.topSocials.length ?? 0) === 0 ? <Empty>{t('dash.topSocials.empty')}</Empty> : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            {tableHead(['Social', 'URL', 'Clicks'])}
+            {tableHead([t('dash.col.social'), t('dash.col.url'), t('dash.col.clicks')])}
             <tbody>
               {stats!.topSocials.map(row => (
                 <tr key={row.key} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -117,8 +120,8 @@ export default function StatsPanel({ sections, links, monthClicks }: {
       </Panel>
 
       {/* Share breakdown */}
-      <Panel title="Share Breakdown" subtitle="By platform (from Share button)">
-        {loading ? <Empty>Loading...</Empty> : Object.keys(stats?.shareBreakdown ?? {}).length === 0 ? <Empty>No shares yet</Empty> : (
+      <Panel title={t('dash.share.title')} subtitle={t('dash.share.subtitle')}>
+        {loading ? <Empty>{t('common.loading')}</Empty> : Object.keys(stats?.shareBreakdown ?? {}).length === 0 ? <Empty>{t('dash.share.empty')}</Empty> : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 1, background: 'rgba(255,255,255,0.04)' }}>
             {['x', 'facebook', 'linkedin', 'copy'].map(src => {
               const count = stats!.shareBreakdown[src] ?? 0
@@ -135,9 +138,9 @@ export default function StatsPanel({ sections, links, monthClicks }: {
       </Panel>
 
       {/* Legacy link table (click_count counter for all-time) */}
-      <Panel title="All-time Link Counts" subtitle="Cumulative counter (not time-bound)">
+      <Panel title={t('dash.allTime.title')} subtitle={t('dash.allTime.subtitle')}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          {tableHead(['Link', 'Section', 'Status', 'Clicks', 'Share'])}
+          {tableHead([t('dash.col.link'), t('dash.col.section'), t('dash.col.status'), t('dash.col.clicks'), t('dash.col.share')])}
           <tbody>
             {[...links].sort((a, b) => (b.click_count ?? 0) - (a.click_count ?? 0)).map(link => {
               const sec = sections.find(s => s.id === link.section_id)
@@ -152,7 +155,7 @@ export default function StatsPanel({ sections, links, monthClicks }: {
                   </td>
                   <td style={{ padding: '12px 14px' }}>
                     <span style={{ fontFamily: mono, fontSize: 11, color: (link as any).is_visible === false ? 'rgba(255,100,100,0.6)' : 'rgba(93,202,165,0.8)' }}>
-                      {(link as any).is_visible === false ? 'Hidden' : 'Visible'}
+                      {(link as any).is_visible === false ? t('dash.status.hidden') : t('dash.status.visible')}
                     </span>
                   </td>
                   <td style={{ padding: '12px 14px', fontFamily: mono, fontSize: 14, color: '#fff' }}>{link.click_count ?? 0}</td>
