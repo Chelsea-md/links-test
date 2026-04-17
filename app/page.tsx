@@ -12,9 +12,12 @@ export const revalidate = 30
 const SITE_URL = process.env.NEXTAUTH_URL || 'https://stagelink-seven.vercel.app'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { data: profile } = await supabase.from('profiles').select('handle, bio, logo_url').single()
+  const { data: profile } = await supabase.from('profiles').select('handle, bio, logo_url, updated_at').single()
   const title = 'CONX Links | Connecting Culture, Capital, and Technology'
   const description = profile?.bio || 'Trust-based mainnet for culture & finance.'
+  // Cache-busting query param tied to profile update time
+  const ogVersion = profile?.updated_at ? new Date(profile.updated_at).getTime() : Date.now()
+  const ogUrl = `${SITE_URL}/api/og?v=${ogVersion}`
 
   return {
     title,
@@ -24,14 +27,14 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       url: SITE_URL,
       siteName: 'CONX Links',
-      images: [{ url: `${SITE_URL}/api/og`, width: 1200, height: 630, alt: 'CONX Links' }],
+      images: [{ url: ogUrl, width: 1200, height: 630, alt: 'CONX Links' }],
       type: 'website',
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [`${SITE_URL}/api/og`],
+      images: [ogUrl],
     },
   }
 }

@@ -23,7 +23,7 @@ export default function ShareButton({ siteUrl, handle, bio, inline = false }: Pr
   }, [open])
 
   const shareUrl = (source: string) => `${siteUrl}/?utm_source=${source}&utm_medium=share`
-  const welcomeText = `${handle} — ${bio}`
+  const welcomeText = `Get to know your ${handle} — ${bio}`
 
   const copyLink = async () => {
     try {
@@ -131,7 +131,7 @@ export default function ShareButton({ siteUrl, handle, bio, inline = false }: Pr
               aspectRatio: '1.91 / 1',
             }}>
               <img
-                src="/api/og"
+                src={`/api/og?v=${Date.now()}`}
                 alt={`${handle} preview`}
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />
