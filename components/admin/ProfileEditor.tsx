@@ -3,6 +3,7 @@ import { useState, useRef } from 'react'
 import { Profile } from '@/types'
 import { useLocale } from '@/lib/locale-context'
 import { OpsBtn } from './AdminDashboard'
+import AssetPicker from './AssetPicker'
 
 interface Props {
   initialProfile: Profile | null
@@ -18,6 +19,8 @@ export default function ProfileEditor({ initialProfile, onSaved, onProfileChange
   const [logoUrl, setLogoUrl] = useState(initialProfile?.logo_url ?? '')
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [showAssets, setShowAssets] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
   function emitChange(patch: Partial<Profile> = {}) {
@@ -28,22 +31,40 @@ export default function ProfileEditor({ initialProfile, onSaved, onProfileChange
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return
     setUploading(true)
-    const fd = new FormData(); fd.append('file', file)
-    const res = await fetch('/api/upload', { method: 'POST', credentials: 'include', body: fd })
-    const data = await res.json()
-    if (data.url) { setLogoUrl(data.url); emitChange({ logo_url: data.url }) }
+    try {
+      const fd = new FormData(); fd.append('file', file)
+      const res = await fetch('/api/upload', { method: 'POST', credentials: 'include', body: fd })
+      if (!res.ok) { alert('Upload failed: ' + res.statusText); setUploading(false); return }
+      const data = await res.json()
+      if (data.url) { setLogoUrl(data.url); emitChange({ logo_url: data.url }) }
+      else if (data.error) alert('Upload error: ' + data.error)
+    } catch { alert('Network error') }
     setUploading(false)
   }
 
   const save = async () => {
     setSaving(true)
-    await fetch('/api/profile', {
-      method: 'PUT',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ handle, bio, logo_text: logoText, logo_url: logoUrl || null }),
-    })
-    setSaving(false); onSaved(); emitChange()
+    setSaveError('')
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ handle, bio, logo_text: logoText, logo_url: logoUrl || null }),
+      })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        setSaveError(d.error || `Save failed (${res.status})`)
+        setSaving(false)
+        return
+      }
+      setSaving(false)
+      onSaved()
+      emitChange()
+    } catch {
+      setSaveError('Network error')
+      setSaving(false)
+    }
   }
 
   const inp = { width: '100%', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: '#f4f1ff', fontSize: 16, padding: '12px 16px', outline: 'none' }
@@ -68,9 +89,10 @@ export default function ProfileEditor({ initialProfile, onSaved, onProfileChange
                 <input type="text" value={logoText} onChange={e => { setLogoText(e.target.value); emitChange({ logo_text: e.target.value }) }}
                   maxLength={4} style={{ ...inp, width: 80, textAlign: 'center' }} />
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <input type="file" accept="image/*" ref={fileRef} style={{ display: 'none' }} onChange={handleLogoUpload} />
                 <OpsBtn label={uploading ? t('profile.uploading') : t('profile.uploadImage')} onClick={() => fileRef.current?.click()} sm />
+                <OpsBtn label="Assets" onClick={() => setShowAssets(true)} sm />
                 {logoUrl && <OpsBtn label={t('profile.remove')} onClick={() => { setLogoUrl(''); emitChange({ logo_url: null }) }} sm />}
               </div>
             </div>
@@ -88,10 +110,18 @@ export default function ProfileEditor({ initialProfile, onSaved, onProfileChange
           </div>
         </div>
 
+        {saveError && <div style={{ color: 'rgba(255,100,100,0.8)', fontSize: 14, marginTop: 10 }}>{saveError}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
           <OpsBtn label={saving ? t('profile.saving') : t('profile.save')} onClick={save} />
         </div>
       </div>
+
+      {showAssets && (
+        <AssetPicker
+          onSelect={url => { setLogoUrl(url); emitChange({ logo_url: url }) }}
+          onClose={() => setShowAssets(false)}
+        />
+      )}
     </div>
   )
 }

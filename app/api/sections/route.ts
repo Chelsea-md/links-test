@@ -70,20 +70,28 @@ export async function PUT(req: NextRequest) {
   const existing = body.filter((s: any) => s.id && !String(s.id).startsWith('new-'))
   const newOnes = body.filter((s: any) => !s.id || String(s.id).startsWith('new-'))
 
-  const idMap: Record<string, string> = {} // oldFakeId -> newRealId
+  const idMap: Record<string, string> = {}
 
-  // 기존 섹션 업데이트
-  if (existing.length) {
-    const cleaned = existing.map((s: Record<string, unknown>, i: number) => ({
-      id: s.id,
-      title: sanitizeText(s.title as string, 100) || 'Section',
-      sort_order: typeof s.sort_order === 'number' ? s.sort_order : i,
-    }))
-    const { error: dbErr } = await supabaseAdmin.from('sections').upsert(cleaned)
-    if (dbErr) return NextResponse.json({ error: 'DB error' }, { status: 500 })
+  // 1) UI에서 삭제된 섹션 DB에서도 삭제
+  const keepIds = new Set(existing.map((s: any) => s.id as string))
+  const { data: allSecs, error: fetchErr } = await supabaseAdmin.from('sections').select('id')
+  if (fetchErr) return NextResponse.json({ error: 'Fetch failed: ' + fetchErr.message }, { status: 500 })
+  const toDelete = (allSecs || []).filter(s => !keepIds.has(s.id)).map(s => s.id)
+  if (toDelete.length > 0) {
+    const { error: delErr } = await supabaseAdmin.from('sections').delete().in('id', toDelete)
+    if (delErr) return NextResponse.json({ error: 'Delete stale sections failed: ' + delErr.message }, { status: 500 })
   }
 
-  // 새 섹션 생성 (ID 매핑 반환)
+  // 2) 기존 섹션 UPDATE (not upsert — id is known)
+  for (const s of existing) {
+    const { error: updErr } = await supabaseAdmin.from('sections').update({
+      title: sanitizeText(s.title as string, 100) || 'Section',
+      sort_order: typeof s.sort_order === 'number' ? s.sort_order : 0,
+    }).eq('id', s.id)
+    if (updErr) return NextResponse.json({ error: 'Update failed: ' + updErr.message }, { status: 500 })
+  }
+
+  // 3) 새 섹션 INSERT (DB generates UUID)
   for (const s of newOnes) {
     const title = sanitizeText((s as any).title as string, 100) || 'Section'
     const { data: row, error: dbErr } = await supabaseAdmin
@@ -91,7 +99,7 @@ export async function PUT(req: NextRequest) {
       .insert({ title, sort_order: (s as any).sort_order ?? 0 })
       .select('id')
       .single()
-    if (dbErr) return NextResponse.json({ error: 'DB error' }, { status: 500 })
+    if (dbErr) return NextResponse.json({ error: 'Insert failed: ' + dbErr.message }, { status: 500 })
     if ((s as any).id) idMap[(s as any).id] = row.id
   }
 
